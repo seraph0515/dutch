@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>모임 정산 스프레드시트</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
+        body { font-family: 'Pretendard', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-12">
+
+    <!-- Header -->
+    <header class="bg-indigo-600 text-white py-6 shadow-md">
+        <div class="max-w-6xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-2xl font-bold flex items-center gap-2">
+                    <i class="fa-solid font-calculator text-indigo-200"></i>
+                    4인 모임 N빵 정산 스프레드시트
+                </h1>
+                <p class="text-indigo-100 text-sm mt-1">참석 인원(3명 이하)이 다른 일정도 자동으로 완벽하게 계산해 드립니다.</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="addSampleData()" class="px-3 py-1.5 bg-indigo-500 hover:bg-indigo-400 text-white text-xs font-semibold rounded shadow transition">
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> 예시 데이터 불러오기
+                </button>
+                <button onclick="resetData()" class="px-3 py-1.5 bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold rounded shadow transition">
+                    <i class="fa-solid fa-rotate-right mr-1"></i> 초기화
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 mt-8 space-y-8">
+
+        <!-- 1. 멤버 설정 카드 -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <h2 class="text-base font-bold text-slate-700 mb-3 flex items-center gap-2">
+                <i class="fa-solid fa-users text-indigo-500"></i> 모임 멤버 이름 설정 (4명)
+            </h2>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">멤버 1</label>
+                    <input type="text" id="member-0" value="김철수" onchange="updateMembers()" class="w-full px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">멤버 2</label>
+                    <input type="text" id="member-1" value="이영희" onchange="updateMembers()" class="w-full px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">멤버 3</label>
+                    <input type="text" id="member-2" value="박민수" onchange="updateMembers()" class="w-full px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-500 mb-1">멤버 4</label>
+                    <input type="text" id="member-3" value="정지원" onchange="updateMembers()" class="w-full px-3 py-1.5 border border-slate-300 rounded-md text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 내역 입력 테이블 -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+                <div>
+                    <h2 class="text-base font-bold text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-receipt text-indigo-500"></i> 지출 내역 입력
+                    </h2>
+                    <p class="text-xs text-slate-500 mt-0.5">참여하지 않은 멤버는 체크를 해제하면 인원수(N)대로 1/N 계산됩니다.</p>
+                </div>
+                <button onclick="addRow()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold rounded-lg shadow-sm transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-plus"></i> 내역 추가
+                </button>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-semibold text-xs uppercase tracking-wider">
+                            <th class="py-3 px-3 w-28">날짜</th>
+                            <th class="py-3 px-3 min-w-[140px]">내역 (항목)</th>
+                            <th class="py-3 px-3 w-32">결제 금액</th>
+                            <th class="py-3 px-3 w-32">결제자</th>
+                            <th class="py-3 px-4 min-w-[240px]">참여 멤버 (체크)</th>
+                            <th class="py-3 px-3 w-28 text-right">1인당 금액</th>
+                            <th class="py-3 px-3 w-12 text-center">삭제</th>
+                        </tr>
+                    </thead>
+                    <tbody id="expense-tbody" class="divide-y divide-slate-100">
+                        <!-- Rows dynamically rendered -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. 결과 및 요약 레이아웃 -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- 왼쪽: 개인별 정산 상태 -->
+            <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+                <h2 class="text-base font-bold text-slate-700 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-pie text-indigo-500"></i> 멤버별 정산 요약
+                </h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm">
+                        <thead>
+                            <tr class="border-b border-slate-200 text-slate-500 text-xs font-semibold">
+                                <th class="py-2 text-left">멤버</th>
+                                <th class="py-2 text-right">총 결제 금액 (선납)</th>
+                                <th class="py-2 text-right">실제 사용 금액 (부담)</th>
+                                <th class="py-2 text-right">최종 잔액 (정산)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="summary-tbody" class="divide-y divide-slate-100">
+                            <!-- Dynamically generated -->
+                        </tbody>
+                        <tfoot>
+                            <tr class="border-t-2 border-slate-200 font-bold text-slate-800">
+                                <td class="py-3">합계</td>
+                                <td id="total-paid" class="py-3 text-right">0원</td>
+                                <td id="total-used" class="py-3 text-right">0원</td>
+                                <td class="py-3 text-right text-slate-400">0원</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <!-- 오른쪽: 최종 송금 안내 카드 -->
+            <div class="bg-indigo-900 text-white rounded-xl shadow-lg p-5 flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h2 class="text-base font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-paper-plane text-indigo-300"></i> 최종 송금 안내
+                        </h2>
+                        <span class="text-xs bg-indigo-800 text-indigo-200 px-2 py-0.5 rounded">최적화 완료</span>
+                    </div>
+                    <p class="text-xs text-indigo-200 mb-4">최소한의 송금 횟수로 깔끔하게 정산하는 방법입니다.</p>
+                    
+                    <div id="transfer-list" class="space-y-2.5">
+                        <!-- Dynamically generated transfers -->
+                    </div>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-indigo-800/80">
+                    <button onclick="copyKakaoText()" class="w-full py-2.5 bg-yellow-400 hover:bg-yellow-300 text-slate-900 font-bold rounded-lg text-sm transition shadow flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-comment"></i> 카카오톡 공유 텍스트 복사
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- 4. 구글 시트 / 엑셀 공식 매뉴얼 -->
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-5">
+            <button onclick="toggleExcelGuide()" class="w-full flex justify-between items-center text-left">
+                <span class="font-bold text-slate-700 text-sm flex items-center gap-2">
+                    <i class="fa-file-excel text-emerald-600 font-bold"></i> 구글 시트 / 엑셀용 수식 및 양식 설명 보기
+                </span>
+                <i id="guide-chevron" class="fa-solid fa-chevron-down text-slate-400 text-sm transition-transform"></i>
+            </button>
+
+            <div id="excel-guide-content" class="hidden mt-4 pt-4 border-t border-slate-100 text-xs text-slate-600 leading-relaxed space-y-3">
+                <p>엑셀이나 구글 스프레드시트에서 직접 동일한 정산표를 만드시려면 아래 구조와 수식을 적용해 보세요:</p>
+                <div class="bg-slate-50 p-3 rounded border border-slate-200 font-mono text-[11px] overflow-x-auto space-y-1">
+                    <div><strong>[열 구성]</strong></div>
+                    <div>A열: 날짜 | B열: 내역 | C열: 결제금액 | D열: 결제자</div>
+                    <div>E~H열: 멤버1~4 참석 여부 (참석시 1, 불참시 0 입력)</div>
+                    <div>I열(참석인원수): <code class="bg-slate-200 px-1 rounded">=SUM(E2:H2)</code></div>
+                    <div>J열(1인당금액): <code class="bg-slate-200 px-1 rounded">=IF(I2>0, C2/I2, 0)</code></div>
+                    <div>K~N열(멤버별 부담액): <code class="bg-slate-200 px-1 rounded">=IF(E2=1, $J2, 0)</code> (각 멤버 열에 맞게 참조)</div>
+                </div>
+                <p>※ 정산액 공식: <strong>[해당 멤버가 결제한 총 금액] - [해당 멤버가 부담할 총 금액]</strong> (+ 값이면 받아야 할 돈, - 값이면 보내야 할 돈)</p>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        let members = ["김철수", "이영희", "박민수", "정지원"];
+        let expenses = [];
+
+        // Initialize with default sample data
+        function addSampleData() {
+            expenses = [
+                { id: 1, date: "2026-08-01", title: "1차 삼겹살 (4명 전원)", amount: 120000, payer: 0, participants: [true, true, true, true] },
+                { id: 2, date: "2026-08-01", title: "2차 락볼링장 (3명)", amount: 45000, payer: 1, participants: [true, true, true, false] },
+                { id: 3, date: "2026-08-01", title: "심야 택시비 (2명)", amount: 18000, payer: 2, participants: [false, false, true, true] },
+                { id: 4, date: "2026-08-02", title: "다음날 아침 해장국 (3명)", amount: 33000, payer: 3, participants: [true, false, true, true] }
+            ];
+            render();
+        }
+
+        function resetData() {
+            expenses = [];
+            render();
+        }
+
+        function updateMembers() {
+            for (let i = 0; i < 4; i++) {
+                const val = document.getElementById(`member-${i}`).value.trim();
+                members[i] = val || `멤버 ${i+1}`;
+            }
+            render();
+        }
+
+        function addRow() {
+            const today = new Date().toISOString().split('T')[0];
+            expenses.push({
+                id: Date.now(),
+                date: today,
+                title: "",
+                amount: 0,
+                payer: 0,
+                participants: [true, true, true, true]
+            });
+            render();
+        }
+
+        function deleteRow(id) {
+            expenses = expenses.filter(e => e.id !== id);
+            render();
+        }
+
+        function updateExpense(id, field, value) {
+            const item = expenses.find(e => e.id === id);
+            if (!item) return;
+
+            if (field === 'amount') {
+                item.amount = parseFloat(value) || 0;
+            } else if (field === 'payer') {
+                item.payer = parseInt(value, 10);
+            } else if (field.startsWith('p-')) {
+                const idx = parseInt(field.split('-')[1], 10);
+                item.participants[idx] = value;
+            } else {
+                item[field] = value;
+            }
+            renderCalculationsOnly();
+        }
+
+        function render() {
+            const tbody = document.getElementById('expense-tbody');
+            tbody.innerHTML = '';
+
+            if (expenses.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="py-8 text-center text-slate-400">
+                            지출 내역이 없습니다. [내역 추가] 버튼이나 [예시 데이터 불러오기]를 눌러보세요.
+                        </td>
+                    </tr>
+                `;
+            } else {
+                expenses.forEach(item => {
+                    const count = item.participants.filter(Boolean).length;
+                    const perPerson = count > 0 ? Math.round(item.amount / count) : 0;
+
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 border-b border-slate-100 transition-colors";
+                    tr.innerHTML = `
+                        <td class="py-2.5 px-3">
+                            <input type="date" value="${item.date}" onchange="updateExpense(${item.id}, 'date', this.value)" class="w-full bg-transparent border-0 text-xs focus:ring-1 focus:ring-indigo-500 rounded p-1">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <input type="text" placeholder="예: 1차 식당" value="${item.title}" onchange="updateExpense(${item.id}, 'title', this.value)" class="w-full px-2 py-1 border border-slate-200 rounded text-xs focus:ring-2 focus:ring-indigo-500">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <input type="number" placeholder="0" value="${item.amount || ''}" oninput="updateExpense(${item.id}, 'amount', this.value)" class="w-full px-2 py-1 border border-slate-200 rounded text-xs font-semibold text-slate-800 text-right focus:ring-2 focus:ring-indigo-500">
+                        </td>
+                        <td class="py-2.5 px-3">
+                            <select onchange="updateExpense(${item.id}, 'payer', this.value)" class="w-full px-2 py-1 border border-slate-200 rounded text-xs bg-white focus:ring-2 focus:ring-indigo-500">
+                                ${members.map((m, idx) => `<option value="${idx}" ${item.payer === idx ? 'selected' : ''}>${m}</option>`).join('')}
+                            </select>
+                        </td>
+                        <td class="py-2.5 px-4">
+                            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                ${members.map((m, idx) => `
+                                    <label class="inline-flex items-center gap-1 cursor-pointer select-none text-xs">
+                                        <input type="checkbox" ${item.participants[idx] ? 'checked' : ''} onchange="updateExpense(${item.id}, 'p-${idx}', this.checked)" class="rounded text-indigo-600 focus:ring-indigo-500 h-3.5 w-3.5">
+                                        <span class="${item.participants[idx] ? 'text-slate-800 font-medium' : 'text-slate-400'}">${m}</span>
+                                    </label>
+                                `).join('')}
+                            </div>
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-medium text-slate-700 text-xs">
+                            ${perPerson.toLocaleString()}원
+                            <span class="block text-[10px] text-slate-400 font-normal">(${count}명)</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-center">
+                            <button onclick="deleteRow(${item.id})" class="text-slate-400 hover:text-rose-500 transition-colors p-1">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            }
+
+            renderCalculationsOnly();
+        }
+
+        function renderCalculationsOnly() {
+            // 1. Calculate paid and used for each member
+            const paid = [0, 0, 0, 0];
+            const used = [0, 0, 0, 0];
+
+            expenses.forEach(item => {
+                const amt = item.amount || 0;
+                paid[item.payer] += amt;
+
+                const count = item.participants.filter(Boolean).length;
+                if (count > 0) {
+                    const perPerson = amt / count;
+                    item.participants.forEach((p, idx) => {
+                        if (p) used[idx] += perPerson;
+                    });
+                }
+            });
+
+            // 2. Render summary table
+            const summaryTbody = document.getElementById('summary-tbody');
+            summaryTbody.innerHTML = '';
+
+            let grandTotalPaid = 0;
+            let grandTotalUsed = 0;
+
+            const balances = [];
+
+            for (let i = 0; i < 4; i++) {
+                const pAmt = paid[i];
+                const uAmt = used[i];
+                const bal = pAmt - uAmt;
+                balances.push({ idx: i, name: members[i], balance: bal });
+
+                grandTotalPaid += pAmt;
+                grandTotalUsed += uAmt;
+
+                let balClass = "text-slate-600";
+                let balText = `${Math.round(bal).toLocaleString()}원`;
+                if (Math.round(bal) > 0) {
+                    balClass = "text-emerald-600 font-bold";
+                    balText = `+${Math.round(bal).toLocaleString()}원 (받을 돈)`;
+                } else if (Math.round(bal) < 0) {
+                    balClass = "text-rose-600 font-bold";
+                    balText = `${Math.round(bal).toLocaleString()}원 (보낼 돈)`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-50";
+                tr.innerHTML = `
+                    <td class="py-2.5 font-medium text-slate-800">${members[i]}</td>
+                    <td class="py-2.5 text-right font-mono">${Math.round(pAmt).toLocaleString()}원</td>
+                    <td class="py-2.5 text-right font-mono text-slate-600">${Math.round(uAmt).toLocaleString()}원</td>
+                    <td class="py-2.5 text-right font-mono ${balClass}">${balText}</td>
+                `;
+                summaryTbody.appendChild(tr);
+            }
+
+            document.getElementById('total-paid').textContent = `${Math.round(grandTotalPaid).toLocaleString()}원`;
+            document.getElementById('total-used').textContent = `${Math.round(grandTotalUsed).toLocaleString()}원`;
+
+            // 3. Optimize Transfers
+            const transfers = calculateSettlement(balances);
+            renderTransfers(transfers);
+        }
+
+        function calculateSettlement(memberBalances) {
+            let debtors = [];   // 보내야 할 사람 (<0)
+            let creditors = []; // 받아야 할 사람 (>0)
+
+            memberBalances.forEach(m => {
+                const roundedBal = Math.round(m.balance);
+                if (roundedBal < -1) {
+                    debtors.push({ name: m.name, amount: Math.abs(roundedBal) });
+                } else if (roundedBal > 1) {
+                    creditors.push({ name: m.name, amount: roundedBal });
+                }
+            });
+
+            debtors.sort((a, b) => b.amount - a.amount);
+            creditors.sort((a, b) => b.amount - a.amount);
+
+            const result = [];
+            let i = 0, j = 0;
+
+            while (i < debtors.length && j < creditors.length) {
+                const debt = debtors[i].amount;
+                const cred = creditors[j].amount;
+                const transfer = Math.min(debt, cred);
+
+                result.push({
+                    from: debtors[i].name,
+                    to: creditors[j].name,
+                    amount: transfer
+                });
+
+                debtors[i].amount -= transfer;
+                creditors[j].amount -= transfer;
+
+                if (debtors[i].amount < 1) i++;
+                if (creditors[j].amount < 1) j++;
+            }
+
+            return result;
+        }
+
+        function renderTransfers(transfers) {
+            const container = document.getElementById('transfer-list');
+            container.innerHTML = '';
+
+            if (transfers.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-indigo-800/50 rounded-lg p-3 text-center text-xs text-indigo-200">
+                        정산할 내역이 없거나 이미 모두 완벽히 정산되었습니다.
+                    </div>
+                `;
+                window.lastTransferText = "정산할 내역이 없습니다.";
+                return;
+            }
+
+            let textSummary = "[모임 정산 안내]\n------------------\n";
+
+            transfers.forEach(t => {
+                const div = document.createElement('div');
+                div.className = "bg-indigo-800/70 border border-indigo-700/60 rounded-lg p-3 flex justify-between items-center text-xs";
+                div.innerHTML = `
+                    <div class="flex items-center gap-1.5">
+                        <span class="font-bold text-yellow-300">${t.from}</span>
+                        <i class="fa-solid fa-arrow-right text-indigo-400 text-[10px]"></i>
+                        <span class="font-bold text-indigo-100">${t.to}</span>
+                    </div>
+                    <div class="font-bold text-sm text-white font-mono">
+                        ${t.amount.toLocaleString()}원
+                    </div>
+                `;
+                container.appendChild(div);
+
+                textSummary += `${t.from} ➔ ${t.to}: ${t.amount.toLocaleString()}원\n`;
+            });
+
+            textSummary += "------------------\n확인 후 송금 부탁드립니다! 😊";
+            window.lastTransferText = textSummary;
+        }
+
+        function copyKakaoText() {
+            if (!window.lastTransferText) return;
+            navigator.clipboard.writeText(window.lastTransferText).then(() => {
+                alert("카카오톡 공유용 정산 텍스트가 클립보드에 복사되었습니다!\n대화방에 붙여넣기(Ctrl+V) 하세요.");
+            }).catch(err => {
+                alert("복사에 실패했습니다. 수동으로 복사해 주세요.");
+            });
+        }
+
+        function toggleExcelGuide() {
+            const content = document.getElementById('excel-guide-content');
+            const chevron = document.getElementById('guide-chevron');
+            content.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        // Initialize with default sample
+        addSampleData();
+    </script>
+</body>
+</html>
