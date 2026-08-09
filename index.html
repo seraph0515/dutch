@@ -238,6 +238,18 @@
             } else {
                 item[field] = value;
             }
+
+            // 해당 행의 '1인당 금액' 셀 실시간 업데이트
+            const count = item.participants.filter(Boolean).length;
+            const perPerson = count > 0 ? Math.round(item.amount / count) : 0;
+            const perPersonEl = document.getElementById(`per-person-${id}`);
+            if (perPersonEl) {
+                perPersonEl.innerHTML = `
+                    ${perPerson.toLocaleString()}원
+                    <span class="block text-[10px] text-slate-400 font-normal">(${count}명)</span>
+                `;
+            }
+
             renderCalculationsOnly();
         }
 
@@ -285,7 +297,7 @@
                                 `).join('')}
                             </div>
                         </td>
-                        <td class="py-2.5 px-3 text-right font-medium text-slate-700 text-xs">
+                        <td id="per-person-${item.id}" class="py-2.5 px-3 text-right font-medium text-slate-700 text-xs">
                             ${perPerson.toLocaleString()}원
                             <span class="block text-[10px] text-slate-400 font-normal">(${count}명)</span>
                         </td>
